@@ -28,7 +28,7 @@ Deliver video upload of files up to 10GB directly to S3-compatible object storag
 
 - `Dockerfile.dev`: add `ffmpeg` to the `apt install` line (TD-04/TD-05).
 - `compose.yaml`: add `redis` (`redis:7-alpine`, `redis-server --appendonly yes --maxmemory-policy noeviction`, healthcheck `redis-cli ping`, port `6379`) and `storage` (`chrislusf/seaweedfs`, `server -dir=/data -filer -s3 -s3.port=8333`, credentials via `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` env from `S3_ACCESS_KEY`/`S3_SECRET_KEY`, named volume, port `8333`); `nestjs-api` gains `depends_on` on both. Named volumes `redis-data`, `storage-data`.
-- Install: `bullmq@^6.9.0`, `@nestjs/bullmq@^12.0.2`, `@aws-sdk/client-s3@^3.1194.0`, `@aws-sdk/s3-request-presigner@^3.1194.0`.
+- Install: `bullmq@^6.9.0`, `@nestjs/bullmq@^11.0.5`, `@aws-sdk/client-s3@^3.1194.0`, `@aws-sdk/s3-request-presigner@^3.1194.0`.
 - `src/config/storage.config.ts` — `registerAs('storage')`: `endpoint` (`S3_ENDPOINT`), `publicEndpoint` (`S3_PUBLIC_ENDPOINT`), `region` (`S3_REGION`), `accessKey`, `secretKey`, `bucket` (`S3_BUCKET`).
 - `src/config/queue.config.ts` — `registerAs('queue')`: `host` (`REDIS_HOST`), `port` (`REDIS_PORT`).
 - `src/config/videos.config.ts` — `registerAs('videos')`: `maxUploadBytes`, `uploadPartSizeBytes`, `uploadUrlTtlSeconds`, `presignedGetTtlSeconds` (TD-02/TD-08/TD-11 defaults).

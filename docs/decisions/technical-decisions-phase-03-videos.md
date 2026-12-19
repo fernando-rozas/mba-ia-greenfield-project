@@ -44,10 +44,10 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 - **Pros:** zero new infrastructure; job enqueue can share the business transaction (transactional outbox for free).
 - **Cons:** puts queue polling load on the primary database; no separate queue service in Compose (the phase explicitly calls for a queue service + worker running in Docker); BullMQ's Postgres backend is new in v6 (less field mileage than the Redis backend); pg-boss has no official Nest module.
 
-**Recommendation:** **Option A (BullMQ + Redis)** — one job type with retries/backoff is exactly BullMQ's sweet spot, `@nestjs/bullmq` 12 matches the installed NestJS 11, and Redis gives the architecture's "Message Queue" box a dedicated, observable service in `compose.yaml` without loading PostgreSQL with polling. The at-least-once cost is absorbed by TD-09 (idempotent processor keyed by video status).
+**Recommendation:** **Option A (BullMQ + Redis)** — one job type with retries/backoff is exactly BullMQ's sweet spot, `@nestjs/bullmq` 11 (CommonJS) matches the installed NestJS 11, and Redis gives the architecture's "Message Queue" box a dedicated, observable service in `compose.yaml` without loading PostgreSQL with polling. The at-least-once cost is absorbed by TD-09 (idempotent processor keyed by video status).
 
 **Decision:** A (BullMQ + Redis)
-**Libraries:** `bullmq@^6.9.0`, `@nestjs/bullmq@^12.0.2`; Compose image `redis:7-alpine`
+**Libraries:** `bullmq@^6.9.0`, `@nestjs/bullmq@^11.0.5`; Compose image `redis:7-alpine`
 
 ---
 

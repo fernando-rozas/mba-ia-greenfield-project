@@ -5,7 +5,7 @@ libs:
     context7_id: "/taskforcesh/bullmq"
     fetched_at: "2026-12-19T16:20:00-03:00"
   "@nestjs/bullmq":
-    version: "^12.0.2"
+    version: "^11.0.5"
     context7_id: "/nestjs/docs.nestjs.com"
     fetched_at: "2026-12-19T16:20:00-03:00"
   "@aws-sdk/client-s3":
@@ -30,7 +30,7 @@ Rejected during research: `fluent-ffmpeg@2.1.3` — npm marks it deprecated ("Pa
 
 ## bullmq + @nestjs/bullmq
 
-**Source:** `/taskforcesh/bullmq` (docs `guide/nestjs/*`, `guide/retrying-failing-jobs.md`, `guide/connections.md`, `guide/migrations/migrate-from-v5-to-v6.md`) and `/nestjs/docs.nestjs.com` (`content/application/queues.md`). Maps to `phase-03-videos/TD-01` and `TD-09`. `@nestjs/bullmq@12.0.2` peers: `bullmq ^3 || ^4 || ^5 || ^6`, `@nestjs/common|core ^10 || ^11 || ^12` → compatible with the installed NestJS 11.
+**Source:** `/taskforcesh/bullmq` (docs `guide/nestjs/*`, `guide/retrying-failing-jobs.md`, `guide/connections.md`, `guide/migrations/migrate-from-v5-to-v6.md`) and `/nestjs/docs.nestjs.com` (`content/application/queues.md`). Maps to `phase-03-videos/TD-01` and `TD-09`. `@nestjs/bullmq@11.0.5` peers: `bullmq ^3 || ^4 || ^5 || ^6`, `@nestjs/common|core ^10 || ^11` → compatible with the installed NestJS 11. **Pinned to 11.x, not the npm `latest` 12.0.2:** 12.x is published as ESM-only (`"type": "module"`, `export` in `dist/index.js`) and fails to load under this CommonJS project's Jest/ts-node (`SyntaxError: Unexpected token 'export'`, found while implementing SI-03.5). The decorator/module API used here is identical in both lines.
 
 ### Root connection (async, from config)
 

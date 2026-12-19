@@ -49,7 +49,7 @@ sources_mtime:
 
 | Ref | Source | Scope | Topic | Status | Decision | Libraries |
 |-----|--------|-------|-------|--------|----------|-----------|
-| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (BullMQ + Redis) | bullmq@^6.9.0, @nestjs/bullmq@^12.0.2 |
+| phase-03-videos/TD-01 | technical-decisions-phase-03-videos.md | Backend | Message Queue Technology | decided | A (BullMQ + Redis) | bullmq@^6.9.0, @nestjs/bullmq@^11.0.5 |
 | phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Cross-layer | Upload Strategy for Files up to 10GB | decided | B (Presigned S3 multipart) | @aws-sdk/client-s3@^3.1194.0, @aws-sdk/s3-request-presigner@^3.1194.0 |
 | phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend | Upload Completion Signal and Processing Trigger | decided | A (Completion endpoint + transactional enqueue) | — |
 | phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Repo-wide | Video Worker Runtime | decided | A (Same codebase, separate worker container) | ffmpeg (apt) |
@@ -83,11 +83,11 @@ _Source files:_
 
 ### phase-03-videos/TD-01
 
-**Recommendation:** BullMQ + Redis — one job type with retries/backoff is exactly BullMQ's sweet spot, `@nestjs/bullmq` 12 matches the installed NestJS 11, and Redis gives the architecture's "Message Queue" box a dedicated, observable service in `compose.yaml` without loading PostgreSQL with polling. The at-least-once cost is absorbed by TD-09 (idempotent processor keyed by video status).
+**Recommendation:** BullMQ + Redis — one job type with retries/backoff is exactly BullMQ's sweet spot, `@nestjs/bullmq` 11 (CommonJS) matches the installed NestJS 11, and Redis gives the architecture's "Message Queue" box a dedicated, observable service in `compose.yaml` without loading PostgreSQL with polling. The at-least-once cost is absorbed by TD-09 (idempotent processor keyed by video status).
 
 **Decision:** A (BullMQ + Redis)
 
-**Libraries:** bullmq@^6.9.0, @nestjs/bullmq@^12.0.2
+**Libraries:** bullmq@^6.9.0, @nestjs/bullmq@^11.0.5
 
 ### phase-03-videos/TD-02
 
