@@ -11,6 +11,27 @@ import { MAIL_SUBJECTS } from './mail.constants';
 import { MailModule } from './mail.module';
 import { MailService } from './mail.service';
 
+interface MailpitAddress {
+  Address: string;
+}
+
+interface MailpitMessageSummary {
+  ID: string;
+  From: MailpitAddress;
+  To: MailpitAddress[];
+  Subject: string;
+}
+
+interface MailpitMessageDetail {
+  HTML: string;
+}
+
+const listMessages = async (): Promise<MailpitMessageSummary[]> =>
+  (await getMailpitMessages()) as MailpitMessageSummary[];
+
+const getMessage = async (id: string): Promise<MailpitMessageDetail> =>
+  (await getMailpitMessage(id)) as MailpitMessageDetail;
+
 describe('MailService (integration)', () => {
   let mailService: MailService;
 
@@ -36,7 +57,7 @@ describe('MailService (integration)', () => {
       'token123',
     );
 
-    const messages = await getMailpitMessages();
+    const messages = await listMessages();
     expect(messages).toHaveLength(1);
     expect(messages[0].To[0].Address).toBe('user@example.com');
     expect(messages[0].Subject).toBe(MAIL_SUBJECTS.CONFIRMATION);
@@ -49,8 +70,8 @@ describe('MailService (integration)', () => {
       'mytoken',
     );
 
-    const messages = await getMailpitMessages();
-    const detail = await getMailpitMessage(messages[0].ID);
+    const messages = await listMessages();
+    const detail = await getMessage(messages[0].ID);
 
     expect(detail.HTML).toContain('mytoken');
     expect(detail.HTML).toContain('Alice');
@@ -64,7 +85,7 @@ describe('MailService (integration)', () => {
       'resettoken',
     );
 
-    const messages = await getMailpitMessages();
+    const messages = await listMessages();
     expect(messages).toHaveLength(1);
     expect(messages[0].To[0].Address).toBe('user@example.com');
     expect(messages[0].Subject).toBe(MAIL_SUBJECTS.PASSWORD_RESET);
@@ -77,8 +98,8 @@ describe('MailService (integration)', () => {
       'resettoken',
     );
 
-    const messages = await getMailpitMessages();
-    const detail = await getMailpitMessage(messages[0].ID);
+    const messages = await listMessages();
+    const detail = await getMessage(messages[0].ID);
 
     expect(detail.HTML).toContain('resettoken');
     expect(detail.HTML).toContain('Bob');
@@ -89,7 +110,7 @@ describe('MailService (integration)', () => {
   it('both emails use the configured MAIL_FROM address as sender', async () => {
     await mailService.sendConfirmationEmail('user@example.com', 'Alice', 'tok');
 
-    const messages = await getMailpitMessages();
+    const messages = await listMessages();
     const configuredFrom =
       process.env.MAIL_FROM ?? '"StreamTube" <noreply@streamtube.com>';
     const expectedAddress =
