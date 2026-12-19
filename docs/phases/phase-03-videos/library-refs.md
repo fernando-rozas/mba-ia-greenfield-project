@@ -17,14 +17,14 @@ libs:
     context7_id: "/aws/aws-sdk-js-v3"
     fetched_at: "2026-12-19T16:20:00-03:00"
 sources_mtime:
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:25:50-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:32:34-03:00"
 ---
 
 # phase-03-videos — Library References
 
 Distilled docs for libraries decided in this phase. Pulled via Context7 (HTTP API `context7.com/api/v1`, same index as the MCP server) on 2026-12-19, cross-checked against the npm registry `latest` tags. Re-fetch when the underlying TD changes.
 
-Non-npm runtime dependencies fixed by this phase (no Context7 entry needed): `ffmpeg`/`ffprobe` from the Debian package of the `node:25.6.0-slim` base image (TD-04/TD-05), Compose images `redis:7-alpine` (TD-01), `minio/minio` and `minio/mc` (TD-10).
+Non-npm runtime dependencies fixed by this phase (no Context7 entry needed): `ffmpeg`/`ffprobe` from the Debian package of the `node:25.6.0-slim` base image (TD-04/TD-05), Compose images `redis:7-alpine` (TD-01) and `chrislusf/seaweedfs` (TD-10, revised 2026-12-19 — MinIO community images discontinued).
 
 Rejected during research: `fluent-ffmpeg@2.1.3` — npm marks it deprecated ("Package no longer supported").
 
@@ -96,7 +96,7 @@ Registering a `@Processor` provider in a module starts a BullMQ `Worker` for tha
 
 ```typescript
 new S3Client({
-  endpoint: 'http://minio:9000',        // S3_ENDPOINT (internal) or S3_PUBLIC_ENDPOINT (signing client)
+  endpoint: 'http://storage:8333',        // S3_ENDPOINT (internal) or S3_PUBLIC_ENDPOINT (signing client)
   region: 'us-east-1',
   forcePathStyle: true,                 // MinIO serves http://host/bucket/key
   credentials: { accessKeyId, secretAccessKey },

@@ -310,7 +310,10 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 **Recommendation:** **Option A** — least privilege for the API (no bucket creation), declarative bootstrap in Compose, and the dual endpoint is the minimal fix for the container-vs-host hostname problem.
 
 **Decision:** A (Single bucket, `minio-init` with `mc`, dual endpoint)
-**Libraries:** Compose images `minio/minio`, `minio/mc`
+**Libraries:** Compose image `chrislusf/seaweedfs` (see Revisions)
+
+**Revisions:**
+- 2026-12-19 — Local S3-compatible engine changed from MinIO to SeaweedFS (`chrislusf/seaweedfs`, Compose service `storage`, port 8333); bucket bootstrap runs as `storage-init` from the project image (AWS SDK `CreateBucket` + `PutBucketCors`) instead of `minio/mc`. Rationale: the community images `minio/minio`/`minio/mc` are no longer published (Docker Hub: repository does not exist; `quay.io/minio/*`: 401) and the official `quay.io/minio/aistor/minio` requires a `MINIO_LICENSE` that cannot be committed. Layout (single bucket, key prefixes), least-privilege bootstrap and the dual endpoint are unchanged — only the engine and the bootstrap tool changed; production still targets S3.
 
 ---
 
@@ -346,7 +349,7 @@ Decisions were taken during `/plan-resolve 03` (2026-12-19) by following every R
 
 - **AMB-1 → TD-09 refinement:** the channel owner observes every status through an authenticated, owner-scoped listing `GET /channels/me/videos` (all statuses, including `failure_reason`). Public reads (`GET /videos/:slug`, `/stream`, `/download`, `/thumbnail`) stay restricted to `ready` videos and answer `404 VIDEO_NOT_FOUND` otherwise (no existence leak).
 - **AMB-2 → TD-01 refinement:** tests that inspect queue state register the queue under a dedicated BullMQ `prefix` (`streamtube-test`), invisible to the always-on `video-worker` (default prefix `bull`). Only the e2e upload→processing flow uses the default prefix on purpose, so the real worker container processes the job.
-- **AMB-3 → TD-10 refinement:** inside containers the test process sets `S3_PUBLIC_ENDPOINT=http://minio:9000` (Jest `setupFiles`), so presigned URLs are reachable from `nestjs-api`; `.env`/`.env.example` keep `http://localhost:9000` for host clients.
+- **AMB-3 → TD-10 refinement:** inside containers the test process sets `S3_PUBLIC_ENDPOINT=http://storage:8333` (Jest `setupFiles`), so presigned URLs are reachable from `nestjs-api`; `.env`/`.env.example` keep `http://localhost:8333` for host clients.
 - **ICC-1 → TD-10 kept:** `testing-guide-nestjs-project/references/external-systems.md` is updated in this phase to "Object Storage — Real MinIO (Docker)" and "Message Queue — BullMQ on Redis (Docker)".
 
 ## Decisions Summary

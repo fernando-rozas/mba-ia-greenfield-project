@@ -4,8 +4,8 @@ name: phase-03-videos
 status: clean
 issue_count: 0
 sources_mtime:
-  docs/phases/phase-03-videos/context.md: "2026-12-19T16:27:07-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:25:50-03:00"
+  docs/phases/phase-03-videos/context.md: "2026-12-19T16:32:50-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:32:34-03:00"
 issues:
   - id: OQ-1
     status: resolved
@@ -78,6 +78,6 @@ _None._ (UI not in scope for this phase.)
 - **ICC-1** _(resolved_by phase-03-videos/TD-10)_ — TD-10 kept (real MinIO); `testing-guide-nestjs-project/references/external-systems.md` now prescribes real MinIO and BullMQ on Redis.
 - **AMB-1** _(resolved_by phase-03-videos/TD-09)_ — owner listing `GET /channels/me/videos` (all statuses); public reads restricted to `ready`.
 - **AMB-2** _(resolved_by phase-03-videos/TD-01)_ — queue-state tests use BullMQ prefix `streamtube-test`; e2e flow uses the real worker.
-- **AMB-3** _(resolved_by phase-03-videos/TD-10)_ — Jest `setupFiles` set `S3_PUBLIC_ENDPOINT=http://minio:9000` inside containers.
+- **AMB-3** _(resolved_by phase-03-videos/TD-10)_ — Jest `setupFiles` set `S3_PUBLIC_ENDPOINT=http://storage:8333` inside containers.
 - **DG-1** _(resolved_by context.md → Resolved Constraints)_ — infra SI quotes `MAIL_FROM` in `.env.example`.
 - **DG-2** _(resolved_by context.md → Resolved Constraints)_ — migration SI drops enum types in the migrations integration test.

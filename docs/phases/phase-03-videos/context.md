@@ -3,13 +3,13 @@ kind: phase
 name: phase-03-videos
 sources_mtime:
   docs/project-plan.md: "2026-12-19T16:04:16-03:00"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:25:50-03:00"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-19T16:32:34-03:00"
   docs/decisions/technical-decisions-phase-02-auth.md: "2026-12-19T16:04:51-03:00"
   docs/decisions/technical-decisions-phase-01-configuracao-base.md: "2026-12-19T16:04:51-03:00"
   docs/phases/phase-02-auth/context.md: "2026-12-19T16:04:51-03:00"
   docs/phases/phase-02-auth/phase-02-auth.md: "2026-12-19T16:04:51-03:00"
   .claude/skills/testing-guide-nestjs-project/SKILL.md: "2026-12-19T16:04:16-03:00"
-  docs/phases/phase-03-videos/library-refs.md: "2026-12-19T16:27:07-03:00"
+  docs/phases/phase-03-videos/library-refs.md: "2026-12-19T16:32:50-03:00"
 ---
 
 # phase-03-videos — Context
@@ -58,7 +58,7 @@ sources_mtime:
 | phase-03-videos/TD-07 | technical-decisions-phase-03-videos.md | Backend | Streaming Strategy | decided | A (API Range proxy, 206) | @aws-sdk/client-s3@^3.1194.0 |
 | phase-03-videos/TD-08 | technical-decisions-phase-03-videos.md | Backend | Download Strategy | decided | A (302 to presigned GET, attachment) | @aws-sdk/s3-request-presigner@^3.1194.0 |
 | phase-03-videos/TD-09 | technical-decisions-phase-03-videos.md | Backend | Video Status Lifecycle and Failure Handling | decided | A (Status enum + BullMQ retries) | bullmq@^6.9.0 |
-| phase-03-videos/TD-10 | technical-decisions-phase-03-videos.md | Repo-wide | Object Storage Layout and Presigned URL Host | decided | A (Single bucket, mc init, dual endpoint) | minio/minio, minio/mc (images) |
+| phase-03-videos/TD-10 | technical-decisions-phase-03-videos.md | Repo-wide | Object Storage Layout and Presigned URL Host | decided | A (Single bucket, mc init, dual endpoint) — rev. 2026-12-19 | chrislusf/seaweedfs (image) |
 | phase-03-videos/TD-11 | technical-decisions-phase-03-videos.md | Repo-wide | Canonical Environment Variables for Storage and Queue | decided | A (Flat service-prefixed keys) | — |
 
 _Source files:_
@@ -155,11 +155,13 @@ _Source files:_
 
 ### phase-03-videos/TD-10
 
-**Recommendation:** Single private bucket `streamtube`, keys `videos/<videoId>/original` and `thumbnails/<videoId>.jpg`, bucket + CORS (expose `ETag`) created by a one-shot `minio-init` (`minio/mc`) Compose service; server-side calls use `S3_ENDPOINT` (`http://minio:9000`), presigned URLs are signed against `S3_PUBLIC_ENDPOINT`.
+**Recommendation:** Single private bucket `streamtube`, keys `videos/<videoId>/original` and `thumbnails/<videoId>.jpg`, bucket + CORS (expose `ETag`) created by a one-shot init Compose service (revised: `storage-init`, see Revisions); server-side calls use `S3_ENDPOINT` (`http://storage:8333`), presigned URLs are signed against `S3_PUBLIC_ENDPOINT`.
 
 **Decision:** A (Single bucket, mc init, dual endpoint)
 
-**Libraries:** minio/minio, minio/mc (images)
+**Libraries:** chrislusf/seaweedfs (image)
+
+**Revisions (latest):** 2026-12-19 — engine MinIO → SeaweedFS (`storage` service), bootstrap `storage-init` via AWS SDK; MinIO community images discontinued.
 
 ### phase-03-videos/TD-11
 
@@ -234,11 +236,11 @@ _Obligations recorded by `/plan-resolve 03` (2026-12-19) for `/plan-build`; each
 
 - **AMB-1** — Owner-scoped, authenticated listing `GET /channels/me/videos` returns the caller's videos in every status (with `failure_reason`); public reads by slug only see `ready` videos (`404 VIDEO_NOT_FOUND` otherwise).
 - **AMB-2** — Queue-state tests use BullMQ prefix `streamtube-test`; only the e2e upload→processing flow uses the default prefix (real `video-worker`).
-- **AMB-3** — Jest `setupFiles` (unit/integration and e2e) force `S3_PUBLIC_ENDPOINT=http://minio:9000` inside containers.
+- **AMB-3** — Jest `setupFiles` (unit/integration and e2e) force `S3_PUBLIC_ENDPOINT=http://storage:8333` inside containers.
 - **ICC-1** — TD-10 kept; `testing-guide-nestjs-project/references/external-systems.md` updated to real MinIO/Redis.
 - **DG-1** — The infrastructure SI fixes `MAIL_FROM` quoting in `nestjs-project/.env.example` (required for `docker compose up` with the new services).
 - **DG-2** — The migration SI makes `src/database/migrations.integration-spec.ts` drop enum types (including the new `videos_status_enum`) before re-running migrations.
 
 ## Testing Requirements
 
-Refer to the `testing-guide-nestjs-project` Skill for layer requirements per artifact type in `nestjs-project/`. Rows relevant to this phase (from its §3 checklist): entity → integration (constraints/defaults); services with branching + DB → unit + integration; service with side-effect dependency (storage, queue) → integration against the real Compose service; modules with configured imports (`BullModule.registerQueue`, storage) → compilation test; controllers → E2E only; DTOs → one E2E validation-wiring test per endpoint. Storage and queue are exercised against the **real** Compose services (MinIO, Redis) — `references/external-systems.md` updated accordingly in this phase (ICC-1). Queue-state assertions use the dedicated `streamtube-test` prefix (AMB-2); tests inside `nestjs-api` sign presigned URLs for `http://minio:9000` (AMB-3).
+Refer to the `testing-guide-nestjs-project` Skill for layer requirements per artifact type in `nestjs-project/`. Rows relevant to this phase (from its §3 checklist): entity → integration (constraints/defaults); services with branching + DB → unit + integration; service with side-effect dependency (storage, queue) → integration against the real Compose service; modules with configured imports (`BullModule.registerQueue`, storage) → compilation test; controllers → E2E only; DTOs → one E2E validation-wiring test per endpoint. Storage and queue are exercised against the **real** Compose services (MinIO, Redis) — `references/external-systems.md` updated accordingly in this phase (ICC-1). Queue-state assertions use the dedicated `streamtube-test` prefix (AMB-2); tests inside `nestjs-api` sign presigned URLs for `http://storage:8333` (AMB-3).

@@ -37,11 +37,11 @@ How each external system is handled in tests. These strategies were confirmed wi
 
 ---
 
-## Object Storage — Real MinIO (Docker)
+## Object Storage — Real S3-compatible storage (Docker)
 
-**Strategy:** Real S3-compatible storage via the `minio` Compose service (bucket created by the one-shot `minio-init` service). S3 in production, same API (`phase-03-videos/TD-10`). Do not mock `S3Client` and do not use a filesystem adapter — the presign/multipart/range contracts only fail for real against a real S3 API.
+**Strategy:** Real S3-compatible storage via the `storage` Compose service (SeaweedFS S3 gateway; bucket created by the one-shot `storage-init` service). S3 in production, same API (`phase-03-videos/TD-10`). Do not mock `S3Client` and do not use a filesystem adapter — the presign/multipart/range contracts only fail for real against a real S3 API.
 
-**Connection config for tests:** the `storage` config factory reads `S3_*` from `.env`. Server-side calls use `S3_ENDPOINT=http://minio:9000`. Presigned URLs are signed for `S3_PUBLIC_ENDPOINT`; because tests run inside `nestjs-api`, Jest's `setupFiles` forces `S3_PUBLIC_ENDPOINT=http://minio:9000` so the test process can `fetch()` the URLs it receives.
+**Connection config for tests:** the `storage` config factory reads `S3_*` from `.env`. Server-side calls use `S3_ENDPOINT=http://storage:8333`. Presigned URLs are signed for `S3_PUBLIC_ENDPOINT`; because tests run inside `nestjs-api`, Jest's `setupFiles` forces `S3_PUBLIC_ENDPOINT=http://storage:8333` so the test process can `fetch()` the URLs it receives.
 
 **Test isolation:**
 - Use keys derived from fresh UUIDs (`videos/<uuid>/original`) so suites never collide.
