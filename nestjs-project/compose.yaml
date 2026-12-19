@@ -63,6 +63,37 @@ services:
     volumes:
       - storage-data:/data
 
+  # One-shot bucket bootstrap (bucket + CORS exposing ETag). Runs from the project image
+  # once `npm install` has populated node_modules in the shared bind mount.
+  storage-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/home/node/app
+    command: ["sh", "-c", "until [ -x node_modules/.bin/ts-node ]; do echo 'waiting for npm install in nestjs-api'; sleep 5; done; npm run storage:init"]
+    restart: "no"
+    depends_on:
+      storage:
+        condition: service_started
+
+  # Video worker (FFmpeg): consumes the video-processing queue, extracts metadata and thumbnails.
+  video-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/home/node/app
+    command: ["sh", "-c", "until [ -x node_modules/.bin/ts-node ]; do echo 'waiting for npm install in nestjs-api'; sleep 5; done; npm run start:worker"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_started
+
 volumes:
   redis-data:
   storage-data:
