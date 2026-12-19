@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { DataSource } from 'typeorm';
@@ -35,6 +36,8 @@ export async function registerAndLogin(
   email: string,
   password = 'password123',
 ): Promise<string> {
+  // Auth routes are rate limited (phase-02-auth/TD-08); e2e setups log in many users.
+  app.get<ThrottlerStorageService>(ThrottlerStorage).storage.clear();
   const server = app.getHttpServer();
   await request(server).post('/auth/register').send({ email, password });
   await app

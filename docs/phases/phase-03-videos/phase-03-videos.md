@@ -448,19 +448,19 @@ Linearized implementation order: SI-03.1 → SI-03.2, SI-03.3, SI-03.6 (parallel
 
 ## Deliverables
 
-- [ ] Redis, S3-compatible storage (+ bucket bootstrap) and `video-worker` services start with `docker compose up -d`
-- [ ] `videos` table created by migration, linked to `channels` (FK, cascade), status enum `draft/processing/ready/failed`
-- [ ] Upload up to 10 GiB via presigned S3 multipart — the API never receives the file body
-- [ ] Video pre-registered as `draft` when the upload starts (`POST /videos`)
-- [ ] Upload completion enqueues `process-video` atomically with `draft → processing`
-- [ ] Worker extracts duration/metadata (ffprobe) and generates a thumbnail (ffmpeg) without downloading the full file; final status `ready` or `failed` persisted
-- [ ] Unique 11-char slug per video enforced by a UNIQUE constraint
-- [ ] Streaming with HTTP Range (`206`, `416`) at `GET /videos/:slug/stream`
-- [ ] Download via `GET /videos/:slug/download` (302 to presigned URL, attachment)
-- [ ] Owner listing with status at `GET /channels/me/videos`
-- [ ] OpenAPI documented and `openapi.json` regenerated
-- [ ] `CLAUDE.md` files updated with videos, queue, worker and storage
-- [ ] All SI tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
-- [ ] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
-- [ ] Type check passes (`docker compose exec nestjs-api npx tsc --noEmit`)
-- [ ] Lint passes (`docker compose exec nestjs-api npm run lint`)
+- [x] Redis, S3-compatible storage (+ bucket bootstrap) and `video-worker` services start with `docker compose up -d`
+- [x] `videos` table created by migration, linked to `channels` (FK, cascade), status enum `draft/processing/ready/failed`
+- [x] Upload up to 10 GiB via presigned S3 multipart — the API never receives the file body
+- [x] Video pre-registered as `draft` when the upload starts (`POST /videos`)
+- [x] Upload completion enqueues `process-video` atomically with `draft → processing`
+- [x] Worker extracts duration/metadata (ffprobe) and generates a thumbnail (ffmpeg) without downloading the full file; final status `ready` or `failed` persisted
+- [x] Unique 11-char slug per video enforced by a UNIQUE constraint
+- [x] Streaming with HTTP Range (`206`, `416`) at `GET /videos/:slug/stream`
+- [x] Download via `GET /videos/:slug/download` (302 to presigned URL, attachment)
+- [x] Owner listing with status at `GET /channels/me/videos`
+- [x] OpenAPI documented and `openapi.json` regenerated
+- [x] `CLAUDE.md` files updated with videos, queue, worker and storage
+- [x] All SI tests pass (`docker compose exec nestjs-api npm test -- --runInBand`)
+- [x] E2E tests pass (`docker compose exec nestjs-api npm run test:e2e`)
+- [x] Type check passes (`docker compose exec nestjs-api npx tsc --noEmit`)
+- [x] Lint passes (`docker compose exec nestjs-api npm run lint`)
