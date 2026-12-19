@@ -57,7 +57,11 @@ export class VideosController {
     description: 'Validation failed or VIDEO_FILE_TOO_LARGE',
     schema: errorSchema,
   })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token' })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorSchema,
+  })
   @ApiResponse({
     status: 404,
     description: 'CHANNEL_NOT_FOUND',
@@ -84,7 +88,11 @@ export class VideosController {
     description: 'Validation failed or VIDEO_UPLOAD_INCOMPLETE',
     schema: errorSchema,
   })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token' })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: errorSchema,
+  })
   @ApiResponse({
     status: 404,
     description: 'VIDEO_NOT_FOUND (absent or not owned by the caller)',

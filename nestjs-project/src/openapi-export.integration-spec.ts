@@ -128,4 +128,24 @@ describe('exportSpec (integration)', () => {
       }
     }
   });
+
+  it('documents the phase 03 video endpoints', () => {
+    const paths = document.paths as Record<string, Record<string, unknown>>;
+
+    expect(paths['/videos']).toHaveProperty('post');
+    expect(paths['/videos/{slug}/upload/complete']).toHaveProperty('post');
+    expect(paths['/videos/{slug}']).toHaveProperty('get');
+    expect(paths['/videos/{slug}/stream']).toHaveProperty('get');
+    expect(paths['/videos/{slug}/download']).toHaveProperty('get');
+    expect(paths['/videos/{slug}/thumbnail']).toHaveProperty('get');
+    expect(paths['/channels/me/videos']).toHaveProperty('get');
+  });
+
+  it('documents the upload response schema with its presigned parts', () => {
+    const schemas = (document.components as Record<string, unknown>)
+      .schemas as Record<string, { properties?: Record<string, unknown> }>;
+
+    expect(schemas['UploadInitiatedDto'].properties).toHaveProperty('upload');
+    expect(schemas['UploadSessionDto'].properties).toHaveProperty('parts');
+  });
 });

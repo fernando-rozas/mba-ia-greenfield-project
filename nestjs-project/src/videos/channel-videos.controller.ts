@@ -27,7 +27,11 @@ export class ChannelVideosController {
       'Returns every video of the authenticated user channel in any status (draft, processing, ready, failed), newest first.',
   })
   @ApiResponse({ status: 200, type: [OwnerVideoDto] })
-  @ApiResponse({ status: 401, description: 'Missing or invalid access token' })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
   @ApiResponse({
     status: 404,
     description: 'CHANNEL_NOT_FOUND',
