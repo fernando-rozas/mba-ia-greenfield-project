@@ -1,7 +1,7 @@
 ---
 scope_type: phase
 related_phases: [3]
-status: pending
+status: decided
 date: 2026-12-19
 scope_description: "Backend foundation for video upload and processing: queue technology, 10GB direct-to-storage upload, upload completion trigger, worker runtime, FFmpeg metadata/thumbnail extraction, unique video URL, streaming, download, status lifecycle with failure handling, storage layout and the canonical env-var set for storage/queue."
 ---
@@ -46,7 +46,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A (BullMQ + Redis)** — one job type with retries/backoff is exactly BullMQ's sweet spot, `@nestjs/bullmq` 12 matches the installed NestJS 11, and Redis gives the architecture's "Message Queue" box a dedicated, observable service in `compose.yaml` without loading PostgreSQL with polling. The at-least-once cost is absorbed by TD-09 (idempotent processor keyed by video status).
 
-**Decision:** _[pending]_
+**Decision:** A (BullMQ + Redis)
+**Libraries:** `bullmq@^6.9.0`, `@nestjs/bullmq@^12.0.2`; Compose image `redis:7-alpine`
 
 ---
 
@@ -77,7 +78,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option B (presigned S3 multipart)** — it is the only option where the API never touches the 10GB body, it relies on a primitive both MinIO (dev) and S3 (prod) implement natively, and it needs no new server component. Parameters: fixed part size of **100 MiB** (10 GiB → 103 parts, far below the 10,000-part limit and above the 5 MiB minimum), max declared size **10 GiB (10,737,418,240 bytes)** validated at handshake, presigned part URL TTL **12 h** (configurable).
 
-**Decision:** _[pending]_
+**Decision:** B (Presigned S3 multipart)
+**Libraries:** `@aws-sdk/client-s3@^3.1194.0`, `@aws-sdk/s3-request-presigner@^3.1194.0`
 
 ---
 
@@ -103,7 +105,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — keeps the trigger in our own code and contract, behaves identically on MinIO and S3, and is fully testable with the Compose stack.
 
-**Decision:** _[pending]_
+**Decision:** A (Client completion endpoint + transactional enqueue)
+**Libraries:** —
 
 ---
 
@@ -134,7 +137,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — matches the target architecture (worker is its own container) while keeping a single TypeScript codebase, so the job contract and entities cannot drift and the Definition of Done remains one test/tsc/lint run.
 
-**Decision:** _[pending]_
+**Decision:** A (Same codebase, `src/worker.ts` entrypoint, `video-worker` Compose service)
+**Libraries:** `ffmpeg` (Debian package in `Dockerfile.dev`)
 
 ---
 
@@ -165,7 +169,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — no deprecated dependency, and reading through a presigned URL keeps worker disk/IO constant for 10GB files. Thumbnail parameters: frame at **10% of the duration** (or `0s` when duration is unknown/zero), scaled to **1280 px wide** (aspect preserved), JPEG. A file without a video stream fails processing (TD-09).
 
-**Decision:** _[pending]_
+**Decision:** A (`ffprobe`/`ffmpeg` via `child_process.spawn` over presigned GET URL)
+**Libraries:** `ffmpeg` (Debian package in `Dockerfile.dev`)
 
 ---
 
@@ -195,7 +200,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option B** — guaranteed uniqueness by constraint, immutable across Phase 04 title edits, short and non-enumerable, zero dependencies.
 
-**Decision:** _[pending]_
+**Decision:** B (Random 11-char base64url slug + UNIQUE + bounded retry)
+**Libraries:** —
 
 ---
 
@@ -226,7 +232,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — satisfies "streaming without full download" with standard Range/206 semantics on a stable URL, keeps the bucket private and gives Phase 04 a single choke point for visibility rules. HLS can be added later without changing the URL scheme.
 
-**Decision:** _[pending]_
+**Decision:** A (API Range proxy, 206)
+**Libraries:** `@aws-sdk/client-s3@^3.1194.0`
 
 ---
 
@@ -250,7 +257,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — a full-file transfer is exactly what storage should serve directly; the API only authorizes and signs.
 
-**Decision:** _[pending]_
+**Decision:** A (302 to presigned GET with attachment disposition)
+**Libraries:** `@aws-sdk/s3-request-presigner@^3.1194.0`
 
 ---
 
@@ -275,7 +283,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — the four statuses are exactly the cycle the phase needs, BullMQ already tracks attempts, and persisting only the terminal outcome avoids dual state. `failed` is terminal in this phase (re-processing/retry endpoint is out of scope).
 
-**Decision:** _[pending]_
+**Decision:** A (Status enum + BullMQ retries, terminal `failed`)
+**Libraries:** `bullmq@^6.9.0`
 
 ---
 
@@ -300,7 +309,8 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — least privilege for the API (no bucket creation), declarative bootstrap in Compose, and the dual endpoint is the minimal fix for the container-vs-host hostname problem.
 
-**Decision:** _[pending]_
+**Decision:** A (Single bucket, `minio-init` with `mc`, dual endpoint)
+**Libraries:** Compose images `minio/minio`, `minio/mc`
 
 ---
 
@@ -325,22 +335,32 @@ _Versions consulted (npm registry, 2026-12-19, and Context7 `/taskforcesh/bullmq
 
 **Recommendation:** **Option A** — consistent with the existing env style and Joi validation; defaults: `S3_REGION=us-east-1`, `VIDEO_MAX_UPLOAD_BYTES=10737418240`, `VIDEO_UPLOAD_PART_SIZE_BYTES=104857600`, `VIDEO_UPLOAD_URL_TTL_SECONDS=43200`, `VIDEO_PRESIGNED_GET_TTL_SECONDS=3600`.
 
-**Decision:** _[pending]_
+**Decision:** A (Flat service-prefixed keys validated by Joi)
+**Libraries:** —
 
 ---
+
+## Resolution Notes
+
+Decisions were taken during `/plan-resolve 03` (2026-12-19) by following every Recommendation above; no option diverged. Resolution of the `validation.md` issues that refine these TDs:
+
+- **AMB-1 → TD-09 refinement:** the channel owner observes every status through an authenticated, owner-scoped listing `GET /channels/me/videos` (all statuses, including `failure_reason`). Public reads (`GET /videos/:slug`, `/stream`, `/download`, `/thumbnail`) stay restricted to `ready` videos and answer `404 VIDEO_NOT_FOUND` otherwise (no existence leak).
+- **AMB-2 → TD-01 refinement:** tests that inspect queue state register the queue under a dedicated BullMQ `prefix` (`streamtube-test`), invisible to the always-on `video-worker` (default prefix `bull`). Only the e2e upload→processing flow uses the default prefix on purpose, so the real worker container processes the job.
+- **AMB-3 → TD-10 refinement:** inside containers the test process sets `S3_PUBLIC_ENDPOINT=http://minio:9000` (Jest `setupFiles`), so presigned URLs are reachable from `nestjs-api`; `.env`/`.env.example` keep `http://localhost:9000` for host clients.
+- **ICC-1 → TD-10 kept:** `testing-guide-nestjs-project/references/external-systems.md` is updated in this phase to "Object Storage — Real MinIO (Docker)" and "Message Queue — BullMQ on Redis (Docker)".
 
 ## Decisions Summary
 
 | ID | Scope | Decision | Recommendation | Choice |
 |----|-------|----------|---------------|--------|
-| TD-01 | Backend | Message Queue Technology | BullMQ + Redis | _[pending]_ |
-| TD-02 | Cross-layer | Upload Strategy for Files up to 10GB | Presigned S3 multipart | _[pending]_ |
-| TD-03 | Backend | Upload Completion Signal and Processing Trigger | Client completion endpoint | _[pending]_ |
-| TD-04 | Repo-wide | Video Worker Runtime | Same codebase, separate entrypoint/container | _[pending]_ |
-| TD-05 | Backend | Metadata Extraction and Thumbnail Generation | ffprobe/ffmpeg via spawn over presigned URL | _[pending]_ |
-| TD-06 | Backend | Unique Video URL Identifier | Random 11-char base64url slug + unique index | _[pending]_ |
-| TD-07 | Backend | Streaming Strategy | API Range proxy (206) | _[pending]_ |
-| TD-08 | Backend | Download Strategy | 302 to presigned URL (attachment) | _[pending]_ |
-| TD-09 | Backend | Video Status Lifecycle and Failure Handling | Status enum + BullMQ retries, terminal `failed` | _[pending]_ |
-| TD-10 | Repo-wide | Object Storage Layout and Presigned URL Host | Single bucket, `mc` init, dual endpoint | _[pending]_ |
-| TD-11 | Repo-wide | Canonical Environment Variables for Storage and Queue | Flat service-prefixed keys | _[pending]_ |
+| TD-01 | Backend | Message Queue Technology | BullMQ + Redis | A (BullMQ + Redis) |
+| TD-02 | Cross-layer | Upload Strategy for Files up to 10GB | Presigned S3 multipart | B (Presigned S3 multipart) |
+| TD-03 | Backend | Upload Completion Signal and Processing Trigger | Client completion endpoint | A (Client completion endpoint + transactional enqueue) |
+| TD-04 | Repo-wide | Video Worker Runtime | Same codebase, separate entrypoint/container | A (Same codebase, `src/worker.ts` entrypoint, `video-worker` Compose service) |
+| TD-05 | Backend | Metadata Extraction and Thumbnail Generation | ffprobe/ffmpeg via spawn over presigned URL | A (`ffprobe`/`ffmpeg` via `child_process.spawn` over presigned GET URL) |
+| TD-06 | Backend | Unique Video URL Identifier | Random 11-char base64url slug + unique index | B (Random 11-char base64url slug + UNIQUE + bounded retry) |
+| TD-07 | Backend | Streaming Strategy | API Range proxy (206) | A (API Range proxy, 206) |
+| TD-08 | Backend | Download Strategy | 302 to presigned URL (attachment) | A (302 to presigned GET with attachment disposition) |
+| TD-09 | Backend | Video Status Lifecycle and Failure Handling | Status enum + BullMQ retries, terminal `failed` | A (Status enum + BullMQ retries, terminal `failed`) |
+| TD-10 | Repo-wide | Object Storage Layout and Presigned URL Host | Single bucket, `mc` init, dual endpoint | A (Single bucket, `minio-init` with `mc`, dual endpoint) |
+| TD-11 | Repo-wide | Canonical Environment Variables for Storage and Queue | Flat service-prefixed keys | A (Flat service-prefixed keys validated by Joi) |
