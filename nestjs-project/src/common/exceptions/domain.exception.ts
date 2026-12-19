@@ -3,6 +3,8 @@ export abstract class DomainException extends Error {
     public readonly errorCode: string,
     public readonly httpStatus: number,
     message: string,
+    /** Extra response headers the filter must set (e.g. Content-Range on 416). */
+    public readonly headers: Record<string, string> = {},
   ) {
     super(message);
     this.name = this.constructor.name;
@@ -46,5 +48,55 @@ export class TokenReuseDetectedException extends DomainException {
       401,
       'Token reuse detected — all sessions revoked',
     );
+  }
+}
+
+export class ChannelNotFoundException extends DomainException {
+  constructor() {
+    super('CHANNEL_NOT_FOUND', 404, 'Channel not found for the current user');
+  }
+}
+
+export class VideoFileTooLargeException extends DomainException {
+  constructor(maxBytes: number) {
+    super(
+      'VIDEO_FILE_TOO_LARGE',
+      400,
+      `Video file exceeds the maximum upload size of ${maxBytes} bytes`,
+    );
+  }
+}
+
+export class VideoNotFoundException extends DomainException {
+  constructor() {
+    super('VIDEO_NOT_FOUND', 404, 'Video not found');
+  }
+}
+
+export class VideoUploadAlreadyCompletedException extends DomainException {
+  constructor() {
+    super(
+      'VIDEO_UPLOAD_ALREADY_COMPLETED',
+      409,
+      'Video upload has already been completed',
+    );
+  }
+}
+
+export class VideoUploadIncompleteException extends DomainException {
+  constructor(detail: string) {
+    super(
+      'VIDEO_UPLOAD_INCOMPLETE',
+      400,
+      `Uploaded parts do not match the upload session: ${detail}`,
+    );
+  }
+}
+
+export class RangeNotSatisfiableException extends DomainException {
+  constructor(size: number) {
+    super('RANGE_NOT_SATISFIABLE', 416, 'Requested range not satisfiable', {
+      'Content-Range': `bytes */${size}`,
+    });
   }
 }

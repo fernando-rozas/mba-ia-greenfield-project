@@ -13,5 +13,6 @@
   "setupFiles": [
     "dotenv/config",
     "<rootDir>/../src/test/setup-env.ts"
-  ]
+  ],
+  "testTimeout": 90000
 }

@@ -5,6 +5,7 @@ import {
   EmailNotConfirmedException,
   InvalidCredentialsException,
   InvalidTokenException,
+  RangeNotSatisfiableException,
   TokenExpiredException,
   TokenReuseDetectedException,
 } from '../exceptions/domain.exception';
@@ -13,16 +14,18 @@ describe('DomainExceptionFilter', () => {
   let filter: DomainExceptionFilter;
   let mockJson: jest.Mock;
   let mockStatus: jest.Mock;
+  let mockSetHeader: jest.Mock;
   let mockHost: ArgumentsHost;
 
   beforeEach(() => {
     filter = new DomainExceptionFilter();
     mockJson = jest.fn();
     mockStatus = jest.fn().mockReturnValue({ json: mockJson });
+    mockSetHeader = jest.fn();
 
     mockHost = {
       switchToHttp: () => ({
-        getResponse: () => ({ status: mockStatus }),
+        getResponse: () => ({ status: mockStatus, setHeader: mockSetHeader }),
         getRequest: () => ({ url: '/test', method: 'POST' }),
       }),
       getArgs: () => [],
@@ -97,5 +100,23 @@ describe('DomainExceptionFilter', () => {
       error: 'TOKEN_REUSE_DETECTED',
       message: expect.any(String),
     });
+  });
+
+  it('sets exception-provided headers (416 with Content-Range)', () => {
+    filter.catch(new RangeNotSatisfiableException(4096), mockHost);
+
+    expect(mockSetHeader).toHaveBeenCalledWith('Content-Range', 'bytes */4096');
+    expect(mockStatus).toHaveBeenCalledWith(416);
+    expect(mockJson).toHaveBeenCalledWith({
+      statusCode: 416,
+      error: 'RANGE_NOT_SATISFIABLE',
+      message: 'Requested range not satisfiable',
+    });
+  });
+
+  it('sets no header for exceptions without headers', () => {
+    filter.catch(new EmailAlreadyExistsException(), mockHost);
+
+    expect(mockSetHeader).not.toHaveBeenCalled();
   });
 });
