@@ -12,19 +12,23 @@ This is a monorepo with two main areas:
 
 - `nestjs-project/` — Backend API (NestJS 11, TypeScript, Express). Contains modules for users, channels, videos, comments, etc.
 - `docs/` — Project documentation, architecture diagrams, and planning.
-- `next-frontend/` (Next.js) — not yet initialized
+- `next-frontend/` — Frontend (Next.js). Video UI is not implemented yet (Phase 03 was backend-only).
 
 ## Architecture (C4 Container Diagram)
 
 See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 
 - **Frontend** (Next.js) → calls API via REST, streams from Object Storage
-- **API** (Nest.js) → business rules, auth, reads/writes DB, uploads to storage, publishes jobs to queue, sends emails
-- **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
+- **API** (Nest.js) → business rules, auth, reads/writes DB, signs direct-to-storage uploads, streams video ranges, publishes jobs to queue, sends emails
+- **Video Worker** (FFmpeg) → separate container (`video-worker`, same NestJS codebase, entrypoint `src/worker.ts`); consumes jobs from the queue, extracts duration/metadata and a thumbnail, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
-- **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Object Storage** (S3-compatible) → video files and thumbnails; locally the `storage` Compose service (SeaweedFS S3 gateway — MinIO community images are discontinued), S3 in production
+- **Message Queue** (BullMQ on Redis, `redis` Compose service) → video processing job queue (`video-processing`)
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Videos (Phase 03)
+
+Uploads of up to 10 GB never pass through the API: `POST /videos` pre-registers a `draft` and returns presigned S3 multipart part URLs; the client PUTs parts directly to storage and calls `POST /videos/:slug/upload/complete`, which flips the video to `processing` and enqueues `process-video`. The worker sets `ready` (duration, metadata, thumbnail) or `failed`. Each video has a unique 11-char `slug` (its public URL); `GET /videos/:slug/stream` serves HTTP Range (206) and `/download` redirects to a presigned attachment URL. Decisions: `docs/decisions/technical-decisions-phase-03-videos.md`; plan and progress: `docs/phases/phase-03-videos/`. Backend details: `nestjs-project/CLAUDE.md` → "Videos module".
 
 ## Docker Networking
 
