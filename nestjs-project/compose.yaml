@@ -12,6 +12,10 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_started
 
   db:
     image: postgres:17
@@ -33,4 +37,63 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  # Message queue for video processing jobs (BullMQ). AOF + noeviction so jobs are never dropped.
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
+  # S3-compatible object storage for videos and thumbnails (SeaweedFS S3 gateway; S3 in production).
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-filer", "-s3", "-s3.port=8333"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+    ports:
+      - "8333:8333"
+    volumes:
+      - storage-data:/data
+
+  # One-shot bucket bootstrap (bucket + CORS exposing ETag). Runs from the project image
+  # once `npm install` has populated node_modules in the shared bind mount.
+  storage-init:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/home/node/app
+    command: ["sh", "-c", "until [ -x node_modules/.bin/ts-node ]; do echo 'waiting for npm install in nestjs-api'; sleep 5; done; npm run storage:init"]
+    restart: "no"
+    depends_on:
+      storage:
+        condition: service_started
+
+  # Video worker (FFmpeg): consumes the video-processing queue, extracts metadata and thumbnails.
+  video-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/home/node/app
+    command: ["sh", "-c", "until [ -x node_modules/.bin/ts-node ]; do echo 'waiting for npm install in nestjs-api'; sleep 5; done; npm run start:worker"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      storage:
+        condition: service_started
+
+volumes:
+  redis-data:
+  storage-data:
